@@ -76,4 +76,18 @@ export class FluidGrid2D {
         diffuse(0, s, density, diff, dt, this.iter, N)
         advect(0, density, s, Vx, Vy, dt, N)
     }
+
+    fadeDensity(
+        fadeDelta: number = 0.02,
+        lowBound: number = 0,
+        highBound: number = 255
+    ) {
+        for (let i = 0; i < this.density.length; i++) {
+            //let d = density[i];
+            this.density[i] = Math.min(
+                Math.max(this.density[i] - fadeDelta, lowBound),
+                highBound
+            )
+        }
+    }
 }

@@ -1,4 +1,4 @@
-import { advect, coordinates2dToIndex, diffuse, project } from './utils'
+import { advect, diffuse, diffuseCalc, project, xyToIndex } from './utils'
 
 export class FluidGrid2D {
     size: number
@@ -42,12 +42,12 @@ export class FluidGrid2D {
     }
 
     addDensity(x: number, y: number, amount: number) {
-        const index = coordinates2dToIndex(x, y, this.size)
+        const index = xyToIndex(x, y, this.size)
         this.density[index] += amount
     }
 
     addVelocity(x: number, y: number, amountX: number, amountY: number) {
-        const index = coordinates2dToIndex(x, y, this.size)
+        const index = xyToIndex(x, y, this.size)
         this.Vx[index] += amountX
         this.Vy[index] += amountY
     }
@@ -64,8 +64,11 @@ export class FluidGrid2D {
         let s = this.s
         let density = this.density
 
-        diffuse(1, Vx0, Vx, visc, dt, this.iter, N)
-        diffuse(2, Vy0, Vy, visc, dt, this.iter, N)
+        // diffuse(1, Vx0, Vx, visc, dt, this.iter, N)
+        // diffuse(2, Vy0, Vy, visc, dt, this.iter, N)
+
+        this.Vx0 = diffuseCalc(1, Vx0, Vx, visc, dt, this.iter, N)
+        this.Vy0 = diffuseCalc(2, Vy0, Vy, visc, dt, this.iter, N)
 
         project(Vx0, Vy0, Vx, Vy, N, this.iter)
 

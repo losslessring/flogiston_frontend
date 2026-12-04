@@ -3,38 +3,31 @@ import { FluidGrid2D } from './solver/Fluid'
 import { renderFluidGrid } from './solver/utils'
 
 function App() {
-    const CANVAS_WIDTH = 400
-    const CANVAS_HEIGHT = 400
+    const VIEW_SCALE = 4
+    const GRID_SIZE = 100
 
-    const gridSize = 100
-    const iter = 4
+    const CANVAS_WIDTH = VIEW_SCALE * GRID_SIZE
+    const CANVAS_HEIGHT = VIEW_SCALE * GRID_SIZE
 
-    const fluid = new FluidGrid2D(gridSize, 0.1, 0, 0.0000001, iter)
+    const iter = 1
+
+    const fluid = new FluidGrid2D(GRID_SIZE, 0.1, 0, 0.0000001, iter)
 
     const canvasRef = useRef(null)
     const stateRef = useRef({ t: 0 /* your mutable sim state */ })
     const rafRef = useRef(0)
 
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
         // Coordinates relative to the element's padding edge
-        const x = e.nativeEvent.offsetX
-        const y = e.nativeEvent.offsetY
-
-        // Coordinates relative to the viewport
-        const clientX = e.clientX
-        const clientY = e.clientY
-
-        // Coordinates relative to the whole document
-        const pageX = e.pageX
-        const pageY = e.pageY
-
-        console.log({ x, y, clientX, clientY, pageX, pageY })
+        // console.log(e)
+        const x = Math.floor(e.nativeEvent.offsetX / VIEW_SCALE)
+        const y = Math.floor(e.nativeEvent.offsetY / VIEW_SCALE)
 
         fluid.addDensity(x, y, 500)
         const xVelocity = Math.floor(Math.random() * 51) - 25
         const yVelocity = Math.floor(Math.random() * 51) - 25
         fluid.addVelocity(x, y, xVelocity, yVelocity)
-        console.log(fluid)
+        // console.log(fluid)
     }
 
     useEffect(() => {
@@ -42,27 +35,41 @@ function App() {
         // @ts-ignore
         const ctx: CanvasRenderingContext2D = canvas?.getContext('2d')
 
+        const targetFPS = 30 // Try a very low FPS first to see if CPU drops
+        const interval = 1000 / targetFPS
+        let lastUpdate = 0
+
         const loop = (timestamp: number) => {
-            // 1. Evaluate your calculation (mutate stateRef.current)
-            const s = stateRef.current
-            s.t = timestamp
-            // ...your math here...
-            fluid.step()
-            // 2. Redraw the canvas
-            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+            if (timestamp - lastUpdate >= interval) {
+                lastUpdate = timestamp
+                // 1. Evaluate your calculation (mutate stateRef.current)
+                const s = stateRef.current
+                s.t = timestamp
+                // ...your math here...
+                fluid.addDensity(50, 50, 500)
+                const xVelocity = Math.floor(Math.random() * 11) - 5
+                const yVelocity = Math.floor(Math.random() * 11) - 5
+                fluid.addVelocity(50, 50, xVelocity, yVelocity)
 
-            renderFluidGrid(
-                ctx,
-                CANVAS_WIDTH,
-                CANVAS_HEIGHT,
-                gridSize,
-                gridSize,
-                fluid.density,
-                200
-            )
-            fluid.fadeDensity(1, 0, 500)
+                fluid.step()
+                // 2. Redraw the canvas
+                ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 
-            // 3. Schedule next frame
+                renderFluidGrid(
+                    ctx,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
+                    GRID_SIZE,
+                    GRID_SIZE,
+                    fluid.density,
+                    200
+                )
+                fluid.fadeDensity(1, 0, 500)
+
+                // 3. Schedule next frame
+                // rafRef.current = requestAnimationFrame(loop)
+            }
+
             rafRef.current = requestAnimationFrame(loop)
         }
 
@@ -73,19 +80,12 @@ function App() {
 
     return (
         <>
-            <div
-                onMouseMove={handleMouseMove}
-                style={{
-                    width: gridSize,
-                    height: gridSize,
-                    backgroundColor: 'blue',
-                }}
-            ></div>
             <canvas
                 className="render-fluid"
                 width={CANVAS_WIDTH}
                 height={CANVAS_HEIGHT}
                 ref={canvasRef}
+                onMouseMove={handleMouseMove}
             ></canvas>
         </>
     )

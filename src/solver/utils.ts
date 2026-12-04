@@ -12,7 +12,7 @@ export function coordinates2dToIndex(
     - x : float[]
     - x0 : float[]
     - diff : float
-    - dt : flaot
+    - dt : float
 */
 export function diffuse(
     b: number,

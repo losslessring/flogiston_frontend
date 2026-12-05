@@ -1,4 +1,12 @@
-import { advect, diffuse, diffuseCalc, project, xyToIndex } from './utils'
+import {
+    advect,
+    advectCalc,
+    diffuse,
+    diffuseCalc,
+    project,
+    projectCalc,
+    xyToIndex,
+} from './utils'
 
 export class FluidGrid2D {
     size: number
@@ -67,15 +75,23 @@ export class FluidGrid2D {
         // diffuse(1, Vx0, Vx, visc, dt, this.iter, N)
         // diffuse(2, Vy0, Vy, visc, dt, this.iter, N)
 
-        this.Vx0 = diffuseCalc(1, Vx0, Vx, visc, dt, this.iter, N)
-        this.Vy0 = diffuseCalc(2, Vy0, Vy, visc, dt, this.iter, N)
+        Vx0 = diffuseCalc(1, Vx0, Vx, visc, dt, this.iter, N)
+        Vy0 = diffuseCalc(2, Vy0, Vy, visc, dt, this.iter, N)
 
-        project(Vx0, Vy0, Vx, Vy, N, this.iter)
+        // project(Vx0, Vy0, Vx, Vy, N, this.iter)
 
-        advect(1, Vx, Vx0, Vx0, Vy0, dt, N)
-        advect(2, Vy, Vy0, Vx0, Vy0, dt, N)
+        const projected = projectCalc(Vx0, Vy0, Vx, Vy, N, this.iter)
 
-        project(Vx, Vy, Vx0, Vy0, N, this.iter)
+        Vx0 = projected.velocX
+        Vy0 = projected.velocY
+
+        // advect(1, Vx, Vx0, Vx0, Vy0, dt, N)
+        // advect(2, Vy, Vy0, Vx0, Vy0, dt, N)
+        const advVx = advectCalc(1, Vx, Vx0, Vx0, Vy0, dt, N)
+        const advVy = advectCalc(2, Vy, Vy0, Vx0, Vy0, dt, N)
+
+        // project(Vx, Vy, Vx0, Vy0, N, this.iter)
+        project(advVx, advVy, Vx0, Vy0, N, this.iter)
         diffuse(0, s, density, diff, dt, this.iter, N)
         advect(0, density, s, Vx, Vy, dt, N)
     }

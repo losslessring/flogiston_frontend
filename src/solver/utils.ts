@@ -150,6 +150,69 @@ export function project(
     set_bnd(2, velocY, n)
 }
 
+export function projectCalc(
+    velocXInput: number[],
+    velocYInput: number[],
+    pInput: number[],
+    divInput: number[],
+    n: number,
+    iter: number
+) {
+    let velocX = [...velocXInput]
+    let velocY = [...velocYInput]
+    let p = [...pInput]
+    let div = [...divInput]
+
+    for (let j = 1; j < n - 1; j++) {
+        for (let i = 1; i < n - 1; i++) {
+            div[xyToIndex(i, j, n)] =
+                (-0.5 *
+                    (velocX[xyToIndex(i + 1, j, n)] -
+                        velocX[xyToIndex(i - 1, j, n)] +
+                        velocY[xyToIndex(i, j + 1, n)] -
+                        velocY[xyToIndex(i, j - 1, n)])) /
+                n
+            p[xyToIndex(i, j, n)] = 0
+        }
+    }
+
+    div = setBound(0, div, n)
+    p = setBound(0, p, n)
+
+    p = linearSolve(0, p, div, 1, 6, iter, n)
+
+    for (let j = 1; j < n - 1; j++) {
+        for (let i = 1; i < n - 1; i++) {
+            velocX[xyToIndex(i, j, n)] -=
+                0.5 *
+                (p[xyToIndex(i + 1, j, n)] - p[xyToIndex(i - 1, j, n)]) *
+                n
+
+            velocY[xyToIndex(i, j, n)] -=
+                0.5 *
+                (p[xyToIndex(i, j + 1, n)] - p[xyToIndex(i, j - 1, n)]) *
+                n
+
+            // const idx = xyToIndex(i, j, n)
+            // velocX[idx] =
+            //     velocX[idx] -
+            //     0.5 *
+            //         (p[xyToIndex(i + 1, j, n)] - p[xyToIndex(i - 1, j, n)]) *
+            //         n
+
+            // velocY[idx] =
+            //     velocY[idx] -
+            //     0.5 *
+            //         (p[xyToIndex(i, j + 1, n)] - p[xyToIndex(i, j - 1, n)]) *
+            //         n
+        }
+    }
+
+    set_bnd(1, velocX, n)
+    set_bnd(2, velocY, n)
+    return { velocX, velocY }
+}
+
 /*
     Function of advect: responsible for actually moving things around
     - b : int
@@ -226,6 +289,88 @@ export function advect(
     }
 
     set_bnd(b, d, N)
+}
+
+/*
+    Function of advect: responsible for actually moving things around
+    - b : int
+    - d : float[]
+    - d0 : float[]
+    - velocX : float[]
+    - velocY : float[]
+    - velocZ : float[]
+    - dt : float[]
+*/
+
+export function advectCalc(
+    b: number,
+    dInput: number[],
+    d0: number[],
+    velocX: number[],
+    velocY: number[],
+    dt: number,
+    N: number
+) {
+    let d = dInput
+
+    let i0, i1, j0, j1
+
+    let dtx = dt * (N - 2)
+    let dty = dt * (N - 2)
+
+    let s0, s1, t0, t1
+    let tmp1, tmp2, x, y
+
+    let Nfloat = N - 2
+    let ifloat, jfloat
+    let i, j
+
+    for (j = 1, jfloat = 1; j < N - 1; j++, jfloat++) {
+        for (i = 1, ifloat = 1; i < N - 1; i++, ifloat++) {
+            tmp1 = dtx * velocX[xyToIndex(i, j, N)]
+            tmp2 = dty * velocY[xyToIndex(i, j, N)]
+            x = ifloat - tmp1
+            y = jfloat - tmp2
+
+            if (x < 0.5) {
+                x = 0.5
+            }
+            if (x > Nfloat + 0.5) {
+                x = Nfloat + 0.5
+            }
+            i0 = Math.floor(x)
+            i1 = i0 + 1.0
+            if (y < 0.5) {
+                y = 0.5
+            }
+            if (y > Nfloat + 0.5) {
+                y = Nfloat + 0.5
+            }
+            j0 = Math.floor(y)
+            j1 = j0 + 1.0
+
+            s1 = x - i0
+            s0 = 1.0 - s1
+            t1 = y - j0
+            t0 = 1.0 - t1
+
+            let i0i = Math.trunc(i0)
+            let i1i = Math.trunc(i1)
+            let j0i = Math.trunc(j0)
+            let j1i = Math.trunc(j1)
+
+            d[xyToIndex(i, j, N)] =
+                s0 *
+                    (t0 * d0[xyToIndex(i0i, j0i, N)] +
+                        t1 * d0[xyToIndex(i0i, j1i, N)]) +
+                s1 *
+                    (t0 * d0[xyToIndex(i1i, j0i, N)] +
+                        t1 * d0[xyToIndex(i1i, j1i, N)])
+        }
+    }
+
+    // set_bnd(b, d, N)
+    return setBound(b, d, N)
 }
 
 /*
